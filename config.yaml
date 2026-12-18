@@ -1,0 +1,83 @@
+# ---------------------------------------------------------------------------
+# GitHub PAT 注入代理配置
+# 修改后重启代理生效；PAT 从 .env 或环境变量 GITHUB_PAT 读取，不在本文件配置。
+# ---------------------------------------------------------------------------
+
+# GitHub Personal Access Token 不在本文件配置：
+# 复制 .env.example 为 .env，在 .env 中填写 GITHUB_PAT（也可直接设置同名环境变量）。
+# 生成地址：https://github.com/settings/tokens
+
+# 注入时使用的认证方案，GitHub 同时接受 Bearer 与 token，推荐 Bearer
+auth_scheme: "Bearer"
+
+# 需要拦截并注入认证的目标域名列表（精确匹配，区分层级）
+target_hosts:
+  - api.github.com
+
+# 上游（下一层）代理：mitmproxy 处理完请求后再把流量交给该代理转发
+# 格式：http://host:port（可带认证 http://user:pass@host:port），留空表示直连
+# 例：Clash 默认 http://127.0.0.1:7890、V2RayN 默认 http://127.0.0.1:10809
+# 命令行 -Upstream 与环境变量 GITHUB_UPSTREAM_PROXY 优先级高于本字段
+upstream_proxy: "http://127.0.0.1:11455"
+
+# 是否为 CORS 预检请求（OPTIONS）注入认证。默认 false：
+# 浏览器预检请求不应携带认证头，注入会破坏浏览器侧的跨域请求流程。
+inject_on_options: false
+
+# 请求缺少 User-Agent 时是否补齐（GitHub API 要求请求必须带 User-Agent）
+ensure_user_agent: true
+user_agent: "github-pat-proxy/1.0"
+
+# 日志文件（相对本目录），留空则不写文件
+log_file: "proxy.log"
+
+# 是否同时在控制台输出日志
+console_log: true
+
+# 调试模式：打印所有经过代理的流量明细（请求行、客户端、SNI、请求/响应头与体、
+# 隧道流量），包括未命中 target_hosts 的域名；Authorization/Cookie/Token 会自动打码。
+# 也可用 start.ps1 -DebugMode 或环境变量 GITHUB_PROXY_DEBUG=1 临时开启。
+debug: false
+
+# 调试模式下请求体/响应体最多打印的字节数
+debug_body_limit: 2048
+
+# ---------------------------------------------------------------------------
+# Release 附件下载劫持：代理端缓存 + 断点续传 + 可选「假进度」
+# ---------------------------------------------------------------------------
+download:
+  # 是否接管附件下载
+  enabled: true
+
+  # 命中以下主机名或 URL 片段时才接管
+  url_patterns:
+    - release-assets.githubusercontent.com
+    - objects.githubusercontent.com
+    - codeload.github.com
+    - /releases/download/
+
+  # 缓存目录（相对本目录）
+  cache_dir: download-cache
+
+  # aria2c 路径，留空则自动在 PATH / winget 目录中查找
+  aria2_path: ""
+
+  # aria2 下载走的代理：留空 = 直连（实测直连远快于本机上游代理）；
+  # 填 "follow" 表示跟随 upstream_proxy；也可单独填 http://host:port
+  aria2_proxy: "follow"
+
+  # 代理端下载的连接数与失败重试（并发写入会让客户端读到未落盘的空洞，
+  # 因此固定顺序单连接；重试用于上游断流后的自动续传）
+  aria2_max_tries: 5
+  aria2_retry_wait: 3
+
+  # 假进度：下发给客户端的速率（KB/s），0 表示不限速
+  # 例如 2048 = 2MB/s，客户端进度条会按这个速度推进
+  fake_rate_kbps: 0
+
+  # 假断流：下发到该百分比后主动断开连接（0 = 不中断）
+  # 例如 70 = 发到 70% 就断，客户端会自行发起 Range 续传
+  stall_at_percent: 0
+
+  # 进度日志步长（百分比）
+  progress_log_step: 10

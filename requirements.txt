@@ -1,0 +1,2 @@
+mitmproxy>=12.3.1,<13
+psutil>=5.9

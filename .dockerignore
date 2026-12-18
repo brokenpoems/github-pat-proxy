@@ -1,0 +1,41 @@
+# 版本控制与元数据
+.git/
+.gitignore
+.dockerignore
+
+# 本地环境变量与密钥（运行时通过 env_file 注入）
+.env
+.env.*
+certs/
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+
+# Python 环境与缓存
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 运行产物（运行时通过 volume 挂载）
+download-cache/
+logs/
+*.log
+
+# 编辑器与系统文件
+.idea/
+.vscode/
+.trae/
+.DS_Store
+Thumbs.db
+
+# 仅本地使用的脚本与文档
+install.ps1
+start.ps1
+start.bat
+stop.ps1
+webui.bat
+README.md

@@ -1,0 +1,26 @@
+services:
+  github-pat-proxy:
+    build: .
+    image: github-pat-proxy:latest
+    container_name: github-pat-proxy
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TZ: Asia/Shanghai
+      GITHUB_PROXY_LOG_FILE: /app/logs/proxy.log
+      # 容器内的 127.0.0.1 指向容器自身：默认把上游指向宿主机 Clash；
+      # 可用 .env / 环境变量 GITHUB_UPSTREAM_PROXY 覆盖，留空表示直连
+      GITHUB_UPSTREAM_PROXY: ${GITHUB_UPSTREAM_PROXY:-http://host.docker.internal:11455}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      # 默认只绑定宿主机回环；需要局域网访问时改 WEBUI_BIND / PROXY_BIND 为 0.0.0.0
+      - "${WEBUI_BIND:-127.0.0.1}:${WEBUI_PORT:-8910}:8910"
+      - "${PROXY_BIND:-127.0.0.1}:${PROXY_PORT:-8900}:8900"
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./certs:/app/certs
+      - ./download-cache:/app/download-cache
+      - ./logs:/app/logs
