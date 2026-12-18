@@ -26,6 +26,7 @@ github-pat-proxy/
 ├── .env.example          # 环境变量模板（复制为 .env 填写 PAT）
 ├── .gitignore            # 忽略 .env、证书、缓存、虚拟环境等本地文件
 ├── requirements.txt      # 依赖清单
+├── install.ps1           # 一键安装脚本（检查 Python、创建 venv、安装依赖、生成 CA、检查 aria2）
 ├── start.ps1             # 启动脚本（自动创建 venv 并安装依赖）
 ├── start.bat             # 双击启动入口（调用 start.ps1）
 ├── webui.py              # WebUI 后端：网页启停代理 + 实时日志
@@ -40,6 +41,26 @@ github-pat-proxy/
 ├── logs/                 # 容器模式日志目录
 └── proxy.log             # 本地运行日志（运行时生成）
 ```
+
+## 快速安装
+
+新环境可先执行一键安装脚本：
+
+```powershell
+.\install.ps1
+```
+
+脚本会依次完成（可重复执行，已满足的步骤自动跳过）：
+
+1. 检查 Python 3.12+（优先 `python`，其次 `py -3.12` / `py -3`）；
+2. 创建 `.venv` 并安装 `requirements.txt` 依赖，然后自检 `mitmproxy`、`psutil`；
+   - `-Reinstall`：仅在已有 `.venv` 中重装依赖
+   - `-RecreateVenv`：删除并重建 `.venv`
+3. 创建 `certs/` 并调用 `ensure_ca.py` 生成固定主体的 CA 证书；
+4. 检查 `.env`（缺失时从 `.env.example` 复制并提示填写 `GITHUB_PAT`）；
+5. 检查 `aria2c` 与 `curl.exe`，`aria2c` 缺失时尝试通过 `winget` 自动安装（`-SkipAria2` 可跳过）。
+
+安装完成后按下方「一、配置 PAT」填写 Token，再按「二、启动代理」运行。
 
 ## 一、配置 PAT
 
